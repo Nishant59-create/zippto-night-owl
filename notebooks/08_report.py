@@ -53,6 +53,11 @@ pay = {c: num(U5[c, "Everyone pays"]["Night result"]) for c in CITY + ["All"]}
 vol = {c: num(U5[c, "Everyone pays"]["Per store-night"]) for c in CITY}
 be = {c: num(U5[c, "Everyone pays"]["Break-even"]) for c in CITY}
 night, day = A[6][0], A[6][1]
+# Break-even orders per store-night if Zippto bears the full refund
+be_ref = {}
+for c in CITY:
+    n = num(U5[c, "Everyone pays"]["Night orders"]); refund = (pay[c] - num(B1[c]["Zippto bears the full refund"])) / n
+    be_ref[c] = int(2300 / (2300 / be[c] - refund)) + 1
 actual = num(night["margin_per_order"]) * num(night["orders"])
 diff = line(exp_text, "Difference, free")
 diff_v, diff_lo, diff_hi = [num(x) for x in re.findall(r"-?[\d,]{4,}", diff)[:3]]
@@ -91,22 +96,22 @@ def fig(f, h):
 # ---------- story ----------
 s = []
 s += [P("CFO memo: Zippto Night Owl", h1),
-  P(f"<b>Decision: end free night delivery now. Keep nights in Bengaluru, run a final 8-week trial in Mumbai, and stop nights in Gurugram and Hyderabad.</b> Every night order should pay the ₹25 fee."),
+  P(f"<b>Decision: end free night delivery now. Keep nights in Bengaluru for now, run a final 8-week trial in Mumbai, and stop nights in Gurugram and Hyderabad.</b> Every night order should pay the ₹25 fee."),
   P(f"Night delivery lost <b>{lakh(-actual)}</b> in its first 8 weeks, or {rs(-num(night['margin_per_order']))} per order. Day orders earned {rs(day['margin_per_order'])} each. The loss is not the same everywhere, and part of it comes from the free-delivery offer."),
   P("Three pieces of evidence", h2),
   P(f"<b>1. Free delivery costs more than it brings in.</b> In a fair random test it raised night orders by {lift_v:.2f}%, but giving it to everyone would have made the 8-week result {lakh(-diff_v)} worse than charging everyone (95% interval {lakh(-diff_hi)} to {lakh(-diff_lo)}). Each extra order cost about {rs(-diff_v/extra, 0)} in margin."),
   P(f"<b>2. The gain has faded.</b> The lift fell from {w1['Lift']} in week 1 to {abs(num(w8['Lift'])) if abs(num(w8['Lift'])) < .05 else num(w8['Lift']):.1f}% in week 8, when it could not be told apart from zero."),
   P("<b>3. Nights work only where stores are busy.</b> A night store costs ₹2,300 a night whether or not orders come. The table shows the 8-week result if every customer had paid the fee."),
   T(["City", "Orders per store-night", "Needed to break even", "8-week result", "95% interval", "Action"],
-    [[c, f"{vol[c]:.1f}", f"{be[c]:.1f}", rs(pay[c], 0), U5[c, "Everyone pays"]["95% interval"].replace("-", "−"), a] for c, a in zip(CITY, ["Keep", "8-week trial", "Stop", "Stop"])], [1.2, 1, 1, 1.1, 1.7, 1]),
+    [[c, f"{vol[c]:.1f}", f"{be[c]:.1f}", rs(pay[c], 0), U5[c, "Everyone pays"]["95% interval"].replace("-", "−"), a] for c, a in zip(CITY, ["Keep, then review", "8-week trial", "Stop", "Stop"])], [1.2, 1, 1, 1.1, 1.7, 1]),
   Spacer(1, 5),
   P(f"Stopping Gurugram and Hyderabad avoids a loss of about <b>{lakh(-(pay['Gurugram']+pay['Hyderabad']))}</b> every 8 weeks, if their night store cost can really be removed."),
   P("Risks", h2),
-  B(f"<b>Refunds:</b> the results above leave refunds out, as the cost sheet does. If Zippto bears the full refund, Bengaluru's {rs(pay['Bengaluru'], 0)} becomes {rs(num(B1['Bengaluru']['Zippto bears the full refund']), 0)}. If it loses only its 22% margin, the figure is {rs(num(B1['Bengaluru']['Zippto loses only its 22% margin']), 0)}. Finance should confirm which applies."),
+  B(f"<b>Refunds:</b> the results above leave refunds out, as the cost sheet does. If Zippto bears the full refund, Bengaluru's {rs(pay['Bengaluru'], 0)} becomes {rs(num(B1['Bengaluru']['Zippto bears the full refund']), 0)}. If it loses only its 22% margin, the figure is {rs(num(B1['Bengaluru']['Zippto loses only its 22% margin']), 0)}. Finance should confirm this first, because at full refund cost no city makes a profit at night." if num(max(B1.values(), key=lambda r: num(r["Zippto bears the full refund"]))["Zippto bears the full refund"]) < 0 else "Finance should confirm which applies."),
   B("<b>Lost day orders:</b> some night customers in the two closed cities may also order less in the day. The test compared delivery fees, not having nights against not having them, so it cannot measure this."),
   B("<b>Fee reaction:</b> customers used to free delivery may cut back when the fee returns."),
   P("Next review", h2),
-  P(f"After 8 weeks, continue Mumbai only if it averages at least {int(be['Mumbai'])+1} fee-paying orders per store-night. Apply the same test to Bengaluru, with refunds counted."), PageBreak()]
+  P(f"After 8 weeks, continue Mumbai only if it averages at least {int(be['Mumbai'])+1} fee-paying orders per store-night. If Zippto bears full refunds, the bar is higher: about {be_ref['Bengaluru']} orders in Bengaluru and {be_ref['Mumbai']} in Mumbai."), PageBreak()]
 
 con = duckdb.connect(); con.sql("CREATE VIEW o AS SELECT * FROM read_csv('data/orders.csv', header=true, all_varchar=true)")
 one = lambda q: con.execute(q).fetchall()[0][0]
@@ -171,7 +176,7 @@ s += [fig(f, W * 2.1 / 7.1), P(escape(line(exp_text, "Weeks 1-4")) + ". " + esca
   B("<b>Time:</b> eight weeks may not show the settled effect, and the 8-week average overstates what free delivery does now."),
   B("<b>Scope:</b> the test compares fees. It cannot show how many night orders would otherwise have come in the day."),
   B("<b>Many comparisons:</b> several metrics were tested, so results with p-values near 0.05 need care. The main findings are far below that."),
-  B("<b>City results:</b> the groups are smaller there, and customers were not randomised separately within each city."), PageBreak()]
+  B("<b>City results:</b> the groups are smaller there, and the files don't say whether customers were randomised within each city."), PageBreak()]
 
 B2, B3 = sec(bon, "B2")[0], sec(bon, "B3")[0]
 s += [P("5. Bonus analysis", h1), P("Do night users order more during the day too?", h2), T(B2["head"], [list(r.values()) for r in B2["rows"]], [1.2, .8, 1.5, 1.5, .8]),
