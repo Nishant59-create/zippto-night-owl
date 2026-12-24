@@ -1,0 +1,5 @@
+**Where AI helped.** I used Claude (AI assistant) to plan the work and to draft the Python and SQL scripts, the dashboard and the first draft of this report. I ran every script on the full dataset in my own GitHub Codespace.
+
+**How the output was checked.** The scripts print PASS or FAIL checks: every refund links to one order, every order has a rider cost, and every customer has an experiment group. The experiment script was also tested on simulated data with no effect, and then with a planted fading effect, before it was used here. Row counts reconcile from raw to clean.
+
+**Where AI was wrong.** AI first assumed that a refund row shares its order ID with the original order. The first data check showed that none of the 10,128 refund rows did: refund IDs end in "-R". AI then matched refunds using only the number in the ID. That gave 10,032 links for 10,005 refunds, because 27 test orders (IDs starting with T) share a number with a real order. Removing "-R" and matching the full ID fixed it. The answers were calculated after this fix.

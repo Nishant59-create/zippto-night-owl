@@ -30,7 +30,7 @@
 
 *Compares only people who ordered, so it is less reliable than the per-assigned-user rows.
 Night order lift: 14.85% (95% interval 10.09% to 19.83%)
-Same interval by bootstrap (2,000 resamples): 9.78% to 19.67%
+Same interval by bootstrap (2,000 resamples): 10.08% to 19.78%
 
 ## E4. Does the effect fade? (novelty check)
 | Week | Free delivery | Control | Lift | 95% interval |
@@ -45,7 +45,7 @@ Same interval by bootstrap (2,000 resamples): 9.78% to 19.67%
 | Week 8 | 0.0842 | 0.0843 | -0.0% | -7.2% to +7.7% |
 
 Weeks 1-4 lift: 22.37% (16.63% to 28.39%); weeks 5-8 lift: 7.46% (2.38% to 12.79%)
-Change in lift, late minus early: -14.91 points (95% interval -20.21 to -9.79)
+Change in lift, late minus early: -14.91 points (95% interval -20.12 to -9.47)
 
 ## E5. Money: 8-week night result if ALL assigned users were in one group
 | Scenario | Night orders | Margin before store cost, Rs | Store cost, Rs | Night result, Rs |
