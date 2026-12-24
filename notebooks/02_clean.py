@@ -53,9 +53,9 @@ SELECT r.order_id AS refund_id, d.order_id AS original_id, r.customer_id = d.cus
   abs(r.gmv + d.gmv) < 0.01 AS full_refund, r.created_ist AS refund_time, d.created_ist AS order_time
 FROM (SELECT DISTINCT ON (order_id) * FROM fixed WHERE status = 'REFUNDED' ORDER BY order_id, source_system) r
 LEFT JOIN (SELECT DISTINCT ON (order_id) * FROM fixed WHERE status = 'DELIVERED' ORDER BY order_id, source_system) d
-  ON regexp_extract(r.order_id, '[0-9]+') = regexp_extract(d.order_id, '[0-9]+')
+  ON replace(r.order_id, '-R', '') = d.order_id
 """)
-show("A6. Refunds linked to a delivered order by the NUMBER inside the order ID",
+show("A6. Refunds linked to a delivered order by order ID without the -R",
 """SELECT count(*) AS refunds, count(original_id) AS linked, sum(same_customer::INT) AS same_customer,
    sum(full_refund::INT) AS full_refunds, sum((refund_time = order_time)::INT) AS same_time FROM link""")
 show("A7. Discount above GMV, and GMV of Rs 1 or less: are they test orders?",
